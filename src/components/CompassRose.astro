@@ -1,0 +1,150 @@
+---
+/* The compass card. #rose rotates by -displayHeading; overlay markers inside
+   it are rotated to their bearing, so they land at (bearing − heading) on screen.
+   Labels rotate with the card (authentic nautical compass behaviour). */
+const C = 200; // center
+const R = 188; // outer tick radius
+
+const ticks = Array.from({ length: 72 }, (_, i) => {
+  const a = i * 5;
+  const major = a % 30 === 0;
+  const len = major ? 15 : a % 10 === 0 ? 10 : 6;
+  return { a, len, major };
+});
+const numbers = Array.from({ length: 12 }, (_, i) => i * 30);
+const cardinals = [
+  { a: 0, t: 'N', fill: '#ff0055', size: 27 },
+  { a: 90, t: 'E', fill: '#ededed', size: 24 },
+  { a: 180, t: 'S', fill: '#ededed', size: 24 },
+  { a: 270, t: 'W', fill: '#ededed', size: 24 },
+];
+const intercardinals = [
+  { a: 45, t: 'NE' },
+  { a: 135, t: 'SE' },
+  { a: 225, t: 'SW' },
+  { a: 315, t: 'NW' },
+];
+---
+
+<svg
+  id="compass-svg"
+  viewBox="0 0 400 400"
+  role="img"
+  aria-label="Compass rose showing current heading"
+  class="block h-full w-full select-none"
+>
+  <defs>
+    <linearGradient id="meshGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#007cf0"></stop>
+      <stop offset="35%" stop-color="#00dfd8"></stop>
+      <stop offset="65%" stop-color="#7928ca"></stop>
+      <stop offset="100%" stop-color="#ff0080"></stop>
+    </linearGradient>
+    <linearGradient id="needleN" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ff3366"></stop>
+      <stop offset="100%" stop-color="#ff0055"></stop>
+    </linearGradient>
+    <radialGradient id="centerGlow" cx="50%" cy="50%" r="60%">
+      <stop offset="0%" stop-color="#161616"></stop>
+      <stop offset="100%" stop-color="#000000"></stop>
+    </radialGradient>
+  </defs>
+
+  <!-- static dial frame -->
+  <circle cx={C} cy={C} r={R + 8} fill="url(#centerGlow)" stroke="#1f1f1f" stroke-width="1.5"></circle>
+  <circle cx={C} cy={C} r={R - 26} fill="none" stroke="#141414" stroke-width="1"></circle>
+
+  <!-- rotating compass card -->
+  <g id="rose" style={`transform-origin:${C}px ${C}px`}>
+    {
+      ticks.map(({ a, len, major }) => (
+        <line
+          x1={C}
+          y1={C - R}
+          x2={C}
+          y2={C - R + len}
+          transform={`rotate(${a} ${C} ${C})`}
+          stroke={major ? '#787878' : '#3a3a3a'}
+          stroke-width={major ? 1.6 : 1}
+          stroke-linecap="round"
+        />
+      ))
+    }
+
+    {
+      numbers.map((a) => (
+        <text
+          transform={`rotate(${a} ${C} ${C})`}
+          x={C}
+          y={C - R + 30}
+          text-anchor="middle"
+          font-family="var(--font-mono)"
+          font-size="12.5"
+          fill="#9a9a9a"
+        >
+          {String(a).padStart(3, '0')}
+        </text>
+      ))
+    }
+
+    {
+      intercardinals.map(({ a, t }) => (
+        <text
+          transform={`rotate(${a} ${C} ${C})`}
+          x={C}
+          y={C - R + 58}
+          text-anchor="middle"
+          font-family="var(--font-sans)"
+          font-size="14"
+          font-weight="500"
+          fill="#6e6e6e"
+        >
+          {t}
+        </text>
+      ))
+    }
+
+    {
+      cardinals.map(({ a, t, fill, size }) => (
+        <text
+          transform={`rotate(${a} ${C} ${C})`}
+          x={C}
+          y={C - R + 56}
+          text-anchor="middle"
+          font-family="var(--font-sans)"
+          font-size={size}
+          font-weight="600"
+          fill={fill}
+        >
+          {t}
+        </text>
+      ))
+    }
+
+    <!-- overlay bearing lines (each rotated to its bearing by the controller) -->
+    <g id="sunriseMarker" transform={`rotate(0 ${C} ${C})`} visibility="hidden">
+      <line x1={C} y1={C} x2={C} y2={C - R + 18} stroke="#f5a623" stroke-width="2" stroke-dasharray="2 5" opacity="0.85"></line>
+      <circle cx={C} cy={C - R + 12} r="9" fill="#000" stroke="#f5a623" stroke-width="1.5"></circle>
+      <text x={C} y={C - R + 16} text-anchor="middle" font-size="11">☀️</text>
+    </g>
+    <g id="sunsetMarker" transform={`rotate(0 ${C} ${C})`} visibility="hidden">
+      <line x1={C} y1={C} x2={C} y2={C - R + 18} stroke="#ff7a45" stroke-width="2" stroke-dasharray="2 5" opacity="0.85"></line>
+      <circle cx={C} cy={C - R + 12} r="9" fill="#000" stroke="#ff7a45" stroke-width="1.5"></circle>
+      <text x={C} y={C - R + 16} text-anchor="middle" font-size="11">🌙</text>
+    </g>
+    <g id="qiblaMarker" transform={`rotate(0 ${C} ${C})`} visibility="hidden">
+      <line x1={C} y1={C} x2={C} y2={C - R + 14} stroke="#50e3c2" stroke-width="2.5" opacity="0.9"></line>
+      <circle cx={C} cy={C - R + 10} r="10" fill="#000" stroke="#50e3c2" stroke-width="1.5"></circle>
+      <text x={C} y={C - R + 14} text-anchor="middle" font-size="11">🕋</text>
+    </g>
+    <!-- magnetic needle -->
+    <g id="needle">
+      <polygon points={`${C},${C - 118} ${C - 12},${C} ${C + 12},${C}`} fill="url(#needleN)"></polygon>
+      <polygon points={`${C},${C + 118} ${C - 12},${C} ${C + 12},${C}`} fill="#2e2e2e"></polygon>
+      <circle cx={C} cy={C} r="8.5" fill="#0a0a0a" stroke="#3a3a3a" stroke-width="1.5"></circle>
+    </g>
+  </g>
+
+  <!-- fixed lubber marker: the direction the device is pointing -->
+  <polygon id="lubber" points={`${C},${C - R + 30} ${C - 11},${C - R + 6} ${C + 11},${C - R + 6}`} fill="#ededed"></polygon>
+</svg>

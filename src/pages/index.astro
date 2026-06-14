@@ -1,0 +1,280 @@
+---
+import Layout from '../layouts/Layout.astro';
+import CompassRose from '../components/CompassRose.astro';
+
+const faqs = [
+  {
+    q: 'Is this online compass accurate?',
+    a: 'Heading comes straight from your device’s magnetometer. We then apply the official WMM2025 magnetic model to convert magnetic north to true north for your exact location, so a calibrated phone is typically accurate to within a few degrees.',
+  },
+  {
+    q: 'What is the difference between true north and magnetic north?',
+    a: 'Magnetic north is where a compass needle points. True north is the geographic North Pole. The angle between them — magnetic declination — changes with location and time. We compute it with the World Magnetic Model 2025 and let you toggle between the two.',
+  },
+  {
+    q: 'Why does my heading drift or feel wrong?',
+    a: 'Magnetometers need calibration and are disturbed by metal, magnets and electronics. Move away from cars, desks and phone cases with magnets, then wave the phone in a figure-8 a few times. Our calibration wizard walks you through it.',
+  },
+  {
+    q: 'Does it work offline?',
+    a: 'Yes. Online Compass Live is a Progressive Web App. After your first visit it caches itself and works with no signal — ideal for hiking, sailing or travel. You can also install it to your home screen.',
+  },
+  {
+    q: 'Do you track my location?',
+    a: 'No. Everything runs in your browser. Your coordinates and bearings never leave your device — there is no account, no server and no analytics on your position.',
+  },
+];
+---
+
+<Layout>
+  <!-- ── Nav ─────────────────────────────────────────────── -->
+  <header class="sticky top-0 z-50 border-b border-hairline bg-canvas/80 backdrop-blur-md">
+    <nav class="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
+      <a href="/" class="flex items-center gap-2.5">
+        <span class="grid h-7 w-7 place-items-center rounded-full border border-hairline-strong">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" stroke="#6e6e6e" stroke-width="1.5"></circle>
+            <polygon points="12,5 14.5,12 12,12" fill="#ff0055"></polygon>
+            <polygon points="12,19 9.5,12 12,12" fill="#6e6e6e"></polygon>
+          </svg>
+        </span>
+        <span class="text-[15px] font-semibold tracking-tight">online compass live</span>
+      </a>
+      <div class="flex items-center gap-2">
+        <a href="#how" class="hidden rounded-full px-3 py-1.5 text-sm text-body hover:text-ink sm:block">How it works</a>
+        <a href="#faq" class="hidden rounded-full px-3 py-1.5 text-sm text-body hover:text-ink sm:block">FAQ</a>
+        <button id="installBtn" class="btn btn-secondary" hidden>Install app</button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="mx-auto max-w-6xl px-5">
+    <!-- ── Hero / compass ───────────────────────────────── -->
+    <section class="pt-12 pb-8 sm:pt-16">
+      <div class="mx-auto max-w-2xl text-center">
+        <span class="eyebrow">true + magnetic · wmm2025 · offline</span>
+        <h1 class="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">
+          The compass that knows<br /><span class="mesh-text">exactly where north is.</span>
+        </h1>
+        <p class="mx-auto mt-4 max-w-xl text-pretty text-base text-body">
+          Live heading from your phone’s sensors, corrected to true north with the official
+          World Magnetic Model. Qibla, sun lines and GPS — private and offline.
+        </p>
+      </div>
+
+      <!-- compass stage -->
+      <div class="relative mx-auto mt-10 w-full max-w-[420px]">
+        <div class="compass-frame relative aspect-square">
+          <CompassRose />
+
+          <!-- center readout overlay -->
+          <div class="pointer-events-none absolute inset-0 grid place-items-center">
+            <div class="text-center">
+              <div class="flex items-baseline justify-center gap-1">
+                <span id="headingValue" class="readout text-5xl font-semibold text-ink sm:text-6xl">000°</span>
+              </div>
+              <div class="mt-0.5 flex items-center justify-center gap-2">
+                <span id="headingCardinal" class="text-lg font-semibold text-body">N</span>
+                <span id="refLabel" class="pill-badge !h-5 !py-0 text-[10px] tracking-wide">TRUE</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- enable gate -->
+          <div id="gate" class="absolute inset-0 grid place-items-center rounded-full bg-canvas/70 backdrop-blur-sm">
+            <div class="px-6 text-center">
+              <button id="enableBtn" class="btn btn-primary !h-12 !px-7 text-base">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"></circle>
+                  <polygon points="12,7 14,12 12,12" fill="currentColor"></polygon>
+                </svg>
+                Enable compass
+              </button>
+              <p id="gateNote" class="mx-auto mt-3 max-w-xs text-xs text-mute">
+                Grants motion-sensor &amp; location access. Nothing is uploaded. On desktop, location data still works.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- status row -->
+        <div class="mt-4 flex items-center justify-center gap-3">
+          <span id="accuracyBadge" class="pill-badge" data-level="ok">—</span>
+          <button id="calibrateBtn" class="btn btn-ghost">Calibrate</button>
+        </div>
+        <p id="calibrateHint" class="mt-2 text-center text-xs text-warning" style="display:none">
+          Heading looks unreliable — run the calibration wizard.
+        </p>
+      </div>
+    </section>
+
+    <!-- ── Controls ─────────────────────────────────────── -->
+    <section class="mx-auto max-w-2xl">
+      <!-- north reference -->
+      <div class="card p-5">
+        <div>
+          <div class="eyebrow mb-2">North reference</div>
+          <div class="seg" role="group" aria-label="North reference">
+            <button id="trueBtn" aria-pressed="true">True</button>
+            <button id="magBtn" aria-pressed="false">Magnetic</button>
+          </div>
+        </div>
+        <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-hairline pt-4">
+          <button id="qiblaToggle" class="btn btn-ghost" aria-pressed="false">🕋 Qibla</button>
+          <button id="sunToggle" class="btn btn-ghost" aria-pressed="true">☀️ Sun lines</button>
+        </div>
+      </div>
+
+      <!-- data grid -->
+      <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div class="card p-4">
+          <div class="flex items-center justify-between">
+            <div class="eyebrow">Coordinates</div>
+            <button id="copyCoordBtn" class="text-xs text-mute hover:text-ink" title="Copy">copy</button>
+          </div>
+          <div id="coordValue" class="readout mt-2 text-sm text-ink">—</div>
+          <button id="coordFmtBtn" class="mt-2 text-[11px] text-link hover:text-link-deep">DD</button>
+        </div>
+        <div class="card p-4">
+          <div class="eyebrow">Altitude</div>
+          <div id="altValue" class="readout mt-2 text-lg text-ink">—</div>
+        </div>
+        <div class="card p-4">
+          <div class="eyebrow">GPS accuracy</div>
+          <div id="accValue" class="readout mt-2 text-lg text-ink">—</div>
+        </div>
+        <div class="card p-4">
+          <div class="eyebrow">Declination</div>
+          <div id="declValue" class="readout mt-2 text-lg text-ink">—</div>
+          <div class="mt-1 text-[11px] text-mute">WMM2025</div>
+        </div>
+        <div class="card p-4">
+          <div class="eyebrow">Field / dip</div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="fieldValue" class="readout text-lg text-ink">—</span>
+            <span id="dipValue" class="readout text-sm text-mute">—</span>
+          </div>
+        </div>
+        <div class="card p-4">
+          <div class="eyebrow">Qibla</div>
+          <div id="qiblaValue" class="readout mt-2 text-sm text-ink">—</div>
+        </div>
+        <div class="card col-span-2 p-4 sm:col-span-3">
+          <div class="eyebrow">Sun position</div>
+          <div class="mt-2 grid grid-cols-2 gap-4 text-sm">
+            <div class="flex items-center gap-2">
+              <span>☀️</span>
+              <div>
+                <div class="text-mute text-[11px]">Sunrise</div>
+                <div><span id="sunriseTime" class="readout text-ink">—</span> <span id="sunriseAz" class="readout text-mute text-xs">—</span></div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span>🌙</span>
+              <div>
+                <div class="text-mute text-[11px]">Sunset</div>
+                <div><span id="sunsetTime" class="readout text-ink">—</span> <span id="sunsetAz" class="readout text-mute text-xs">—</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- settings strip -->
+      <div class="mt-4 mb-2 flex items-center justify-center gap-2">
+        <button id="manualBtn" class="btn btn-ghost">📍 Set location</button>
+      </div>
+    </section>
+
+    <!-- ── SEO content ──────────────────────────────────── -->
+    <section id="how" class="mx-auto max-w-3xl scroll-mt-20 pt-20">
+      <span class="eyebrow">How it works</span>
+      <h2 class="mt-3 text-3xl font-semibold tracking-tight">A real compass, built on open science.</h2>
+      <div class="mt-8 grid gap-5 sm:grid-cols-3">
+        <div class="card p-5">
+          <div class="text-2xl">🧭</div>
+          <h3 class="mt-3 text-base font-semibold">Smooth, filtered heading</h3>
+          <p class="mt-2 text-sm text-body">Your magnetometer is read in real time and passed through a circular low-pass filter, so the rose glides instead of jittering.</p>
+        </div>
+        <div class="card p-5">
+          <div class="text-2xl">🌍</div>
+          <h3 class="mt-3 text-base font-semibold">True north via WMM2025</h3>
+          <p class="mt-2 text-sm text-body">We evaluate the World Magnetic Model 2025 in your browser to get the exact magnetic declination for your latitude, longitude and date.</p>
+        </div>
+        <div class="card p-5">
+          <div class="text-2xl">🔒</div>
+          <h3 class="mt-3 text-base font-semibold">Private &amp; offline</h3>
+          <p class="mt-2 text-sm text-body">No servers, no accounts, no tracking. Install it once and it keeps working with zero signal.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="mx-auto max-w-3xl pt-16">
+      <span class="eyebrow">Magnetic vs true north</span>
+      <h2 class="mt-3 text-3xl font-semibold tracking-tight">Why your compass and the map disagree.</h2>
+      <p class="mt-4 text-body">
+        A magnetic needle points to the magnetic north pole, which wanders over time and sits hundreds of
+        kilometres from the geographic North Pole. The difference for your spot — the <strong class="text-ink">magnetic
+        declination</strong> — can be anywhere from near zero to more than 20°. Navigating to a paper map or
+        coordinates means working in <strong class="text-ink">true north</strong>. Online Compass Live computes
+        the declination from the same model used by aviation and the military (the NOAA/BGS World Magnetic Model),
+        and corrects your heading automatically. Toggle <em>True / Magnetic</em> any time to see both.
+      </p>
+    </section>
+
+    <section id="faq" class="mx-auto max-w-3xl scroll-mt-20 pt-16 pb-8">
+      <span class="eyebrow">FAQ</span>
+      <h2 class="mt-3 text-3xl font-semibold tracking-tight">Questions, answered.</h2>
+      <div class="mt-8 divide-y divide-hairline">
+        {
+          faqs.map((f) => (
+            <details class="group py-4">
+              <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-base font-medium text-ink">
+                {f.q}
+                <span class="text-mute transition-transform group-open:rotate-45">＋</span>
+              </summary>
+              <p class="mt-3 text-sm text-body">{f.a}</p>
+            </details>
+          ))
+        }
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-hairline">
+    <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-5 py-10 text-sm text-body sm:flex-row">
+      <div class="flex items-center gap-2">
+        <span class="font-semibold text-ink">online compass live</span>
+        <span class="text-mute">· onlinecompasslive.com</span>
+      </div>
+      <p class="text-xs text-mute">
+        Heading from your device · declination via WMM2025 (NOAA/BGS, public domain) · 100% client-side.
+      </p>
+    </div>
+  </footer>
+
+  <!-- ── Calibration wizard ───────────────────────────── -->
+  <div id="calibModal" class="modal-backdrop hidden">
+    <div class="card max-w-md p-6">
+      <div class="flex items-center justify-between">
+        <span class="eyebrow">Calibration</span>
+        <button id="calibClose" class="text-mute hover:text-ink" aria-label="Close">✕</button>
+      </div>
+      <h3 class="mt-3 text-xl font-semibold">Get an accurate heading in 10 seconds</h3>
+      <ol class="mt-5 space-y-4 text-sm text-body">
+        <li class="flex gap-3"><span class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-canvas-soft-2 text-xs text-ink">1</span><span>Step away from cars, laptops, speakers and magnetic phone cases.</span></li>
+        <li class="flex gap-3"><span class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-canvas-soft-2 text-xs text-ink">2</span><span>Hold the phone flat and move it in a <strong class="text-ink">figure-8</strong> pattern a few times.</span></li>
+        <li class="flex gap-3"><span class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-canvas-soft-2 text-xs text-ink">3</span><span>Tilt it on all three axes until the accuracy badge turns <span class="text-cyan">green</span>.</span></li>
+      </ol>
+      <div class="mt-6 flex justify-end">
+        <button id="calibClose2" class="btn btn-primary" onclick="document.getElementById('calibModal').classList.add('hidden')">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" role="status"></div>
+
+  <script>
+    import '../lib/app.ts';
+  </script>
+</Layout>

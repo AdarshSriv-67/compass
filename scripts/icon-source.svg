@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="m" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#007cf0"/>
+      <stop offset="35%" stop-color="#00dfd8"/>
+      <stop offset="65%" stop-color="#7928ca"/>
+      <stop offset="100%" stop-color="#ff0080"/>
+    </linearGradient>
+    <linearGradient id="n" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ff3366"/>
+      <stop offset="100%" stop-color="#ff0055"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="#000"/>
+  <circle cx="256" cy="256" r="168" fill="none" stroke="#1f1f1f" stroke-width="10"/>
+  <circle cx="256" cy="256" r="140" fill="none" stroke="#141414" stroke-width="6"/>
+  <!-- N tick accent -->
+  <rect x="251" y="92" width="10" height="34" rx="4" fill="url(#m)"/>
+  <!-- needle -->
+  <polygon points="256,140 286,256 256,256" fill="url(#n)"/>
+  <polygon points="256,372 226,256 256,256" fill="#3a3a3a"/>
+  <circle cx="256" cy="256" r="20" fill="#0a0a0a" stroke="#3a3a3a" stroke-width="6"/>
+</svg>
